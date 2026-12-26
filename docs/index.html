@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>graphify — turn a codebase into a queryable knowledge graph</title>
+<meta name="description" content="graphify turns a codebase into a queryable knowledge graph: it extracts symbols, files and imports, answers impact-analysis queries, and exports JSON, Graphviz or Mermaid for Python, JS, TS, Go and Rust.">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<link rel="canonical" href="https://hawerjamon.github.io/graphify/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="graphify">
+<meta property="og:title" content="graphify — turn a codebase into a queryable knowledge graph">
+<meta property="og:description" content="Extract symbols, files and imports. Query impact analysis. Export JSON, Graphviz or Mermaid.">
+<meta property="og:url" content="https://hawerjamon.github.io/graphify/">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="graphify — codebase knowledge graph">
+<meta name="twitter:description" content="Walk a repo, build a graph, query the impact.">
+<meta name="theme-color" content="#080b0d">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@600;700;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"SoftwareApplication","name":"graphify","applicationCategory":"DeveloperApplication","operatingSystem":"Windows, macOS, Linux","description":"graphify turns a codebase into a queryable knowledge graph: it walks a repository, extracts symbols, files and imports, and exports JSON, Graphviz or Mermaid.","keywords":"graphify, codebase knowledge graph, code graph, impact analysis, codebase query, Graphviz, Mermaid, symbol extraction","url":"https://hawerjamon.github.io/graphify/","softwareVersion":"v1.0.0","license":"https://opensource.org/licenses/MIT","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}
+</script>
+<style>
+:root{
+  --bg:#080b0d; --panel:#0d1215; --panel2:#11181c; --line:#1e2a2f; --line2:#2a3a41;
+  --orange:#ff7a2f; --teal:#3ddbd9; --lime:#c9f76f; --red:#ff5470;
+  --text:#e9f1ef; --muted:#8a9ba1;
+  --display:'Syne',system-ui,sans-serif;
+  --sans:'Inter',system-ui,-apple-system,Segoe UI,sans-serif;
+  --mono:'JetBrains Mono',ui-monospace,Consolas,monospace;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--sans);line-height:1.6;
+  background-image:radial-gradient(rgba(61,219,217,.10) 1px,transparent 1px),radial-gradient(800px 500px at 88% -5%,rgba(255,122,47,.14),transparent 60%);
+  background-size:26px 26px,100% 100%;}
+a{color:inherit}
+.corner{position:fixed;top:12px;right:14px;z-index:1000;display:flex;gap:7px;align-items:center;flex-wrap:wrap;justify-content:flex-end;max-width:70vw}
+.corner .pill{display:inline-flex;align-items:center;height:30px;padding:0 12px;border-radius:6px;color:#fff;font-size:11px;font-weight:600;text-decoration:none}
+.corner .grp{background:#26A5E4}
+.corner .chn{background:#0ea5e9}
+.corner .icon{width:32px;height:32px;display:grid;place-items:center;border-radius:6px;border:1px solid var(--line2);background:var(--panel);color:var(--teal);cursor:pointer;padding:0;text-decoration:none}
+.corner .icon:hover{border-color:var(--orange);color:var(--orange)}
+header.top{max-width:1180px;margin:0 auto;padding:18px 22px;display:flex;align-items:center;gap:22px;padding-right:400px}
+@media(max-width:900px){header.top{padding-right:22px;padding-top:66px;flex-wrap:wrap}}
+.brand{display:flex;align-items:center;gap:9px;font-family:var(--display);font-weight:800;font-size:17px;text-decoration:none}
+.brand svg{display:block}
+.nav{display:flex;gap:18px;margin-left:auto;font-family:var(--mono);font-size:11.5px;color:var(--muted)}
+.nav a{text-decoration:none}
+.nav a:hover{color:var(--teal)}
+main{max-width:1180px;margin:0 auto;padding:0 22px}
+.hero{display:grid;grid-template-columns:1.05fr .95fr;gap:38px;align-items:center;padding:44px 0 56px}
+@media(max-width:940px){.hero{grid-template-columns:1fr}}
+.badge{display:inline-flex;align-items:center;gap:8px;font-family:var(--mono);font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--orange);border:1px solid rgba(255,122,47,.4);background:rgba(255,122,47,.06);padding:4px 10px;border-radius:4px}
+h1{font-family:var(--display);font-size:clamp(36px,5vw,62px);line-height:1.02;letter-spacing:-.03em;margin:18px 0 14px;font-weight:800}
+h1 .kw{color:var(--orange);font-family:var(--mono);font-weight:500;font-size:.78em;letter-spacing:-.04em}
+.sub{color:var(--muted);font-size:17px;max-width:56ch;margin:0 0 12px}
+.fire{font-family:var(--mono);font-size:11.5px;color:var(--teal);margin:0 0 20px}
+.cta{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:22px}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:11px 17px;border-radius:6px;border:1px solid var(--line2);background:var(--panel);color:var(--text);font-weight:600;font-size:13.5px;text-decoration:none;cursor:pointer}
+.btn-p{background:var(--orange);border-color:var(--orange);color:#160800}
+.btn:hover{border-color:var(--teal);color:var(--teal)}
+.btn-p:hover{background:#ff8f52;color:#160800}
+.term{border:1px solid var(--line);border-radius:8px;background:#05080a;overflow:hidden;max-width:540px}
+.term .bar{display:flex;justify-content:space-between;align-items:center;padding:8px 12px;border-bottom:1px solid var(--line);font-family:var(--mono);font-size:11px;color:var(--muted)}
+.copy-btn{background:none;border:1px solid var(--line2);border-radius:4px;color:var(--teal);font-family:var(--mono);font-size:10.5px;padding:2px 8px;cursor:pointer}
+.term pre{margin:0;padding:14px 15px;font-family:var(--mono);font-size:12.5px;line-height:1.85;color:#d4e4e2;overflow-x:auto}
+.term .p{color:var(--orange)}
+/* hero graph */
+.graphcard{border:1px solid var(--line2);border-radius:10px;background:linear-gradient(180deg,rgba(17,24,28,.9),rgba(8,11,13,.95));overflow:hidden;box-shadow:0 30px 80px rgba(0,0,0,.5)}
+.gc-head{display:flex;justify-content:space-between;align-items:center;padding:9px 13px;border-bottom:1px solid var(--line);font-family:var(--mono);font-size:10.5px;color:var(--muted);letter-spacing:.04em}
+.gc-head b{color:var(--teal)}
+.graphcard svg{display:block;width:100%;height:auto}
+.dash{stroke-dasharray:5 6;animation:flow 2.4s linear infinite}
+@keyframes flow{to{stroke-dashoffset:-44}}
+section{padding:46px 0;border-top:1px solid var(--line)}
+.shead{font-family:var(--mono);font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--orange);margin-bottom:8px}
+h2{font-family:var(--display);font-size:clamp(26px,3.4vw,40px);letter-spacing:-.025em;margin:0 0 8px;font-weight:800}
+.lead{color:var(--muted);margin:0 0 26px;font-size:15px;max-width:66ch}
+.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+@media(max-width:900px){.cards{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:560px){.cards{grid-template-columns:1fr}}
+.card{border:1px solid var(--line);border-top:2px solid var(--teal);border-radius:8px;background:var(--panel);padding:18px 17px}
+.card:nth-child(2){border-top-color:var(--orange)}
+.card:nth-child(3){border-top-color:var(--lime)}
+.card:nth-child(4){border-top-color:#a78bfa}
+.card .k{font-family:var(--mono);font-size:10.5px;color:var(--muted);display:block;margin-bottom:8px}
+.card h3{font-size:15px;margin:0 0 5px;font-family:var(--display);font-weight:700;letter-spacing:-.01em}
+.card p{margin:0;color:var(--muted);font-size:13px}
+/* demo */
+.lab{border:1px solid var(--line2);border-radius:10px;background:var(--panel);overflow:hidden}
+.lab-top{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:11px 14px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.lab-top .t{font-family:var(--mono);font-size:11px;color:var(--muted)}
+.lab-top .t b{color:var(--teal)}
+.queries{display:flex;gap:8px;flex-wrap:wrap;padding:10px 14px;border-bottom:1px solid var(--line);background:#0a1012}
+.qbtn{font-family:var(--mono);font-size:11px;border:1px solid var(--line2);background:var(--panel2);color:var(--text);border-radius:6px;padding:6px 11px;cursor:pointer}
+.qbtn:hover{border-color:var(--orange);color:var(--orange)}
+.qbtn.reset{color:var(--muted)}
+.lab-body{display:grid;grid-template-columns:1.35fr .65fr;min-height:420px}
+@media(max-width:900px){.lab-body{grid-template-columns:1fr}}
+.stagewrap{position:relative;min-height:420px;background-image:linear-gradient(rgba(61,219,217,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(61,219,217,.05) 1px,transparent 1px);background-size:32px 32px}
+#graphSvg{display:block;width:100%;height:100%;position:absolute;inset:0}
+.gnode{cursor:pointer}
+.gnode rect{fill:#101a1e;stroke:#2c3d43;stroke-width:1.2;rx:7}
+.gnode:hover rect{stroke:var(--teal)}
+.gnode.sel rect{fill:rgba(255,122,47,.16);stroke:var(--orange);stroke-width:2}
+.gnode.nb rect{stroke:var(--teal);stroke-width:1.8}
+.gnode text{fill:#dcebe8;font-family:'JetBrains Mono',monospace;font-size:11px;pointer-events:none}
+.gnode.func rect{fill:#0d1712;stroke:#2e4a38}
+.gedge{stroke:#24343a;stroke-width:1.4;fill:none}
+.gedge.hot{stroke:var(--orange);stroke-width:2.2}
+.gedge.dim{stroke:#18252a}
+.glabel{fill:#5f7478;font-family:'JetBrains Mono',monospace;font-size:9px;pointer-events:none}
+.side{border-left:1px solid var(--line);padding:16px 16px;background:#0a1012;overflow:auto}
+@media(max-width:900px){.side{border-left:0;border-top:1px solid var(--line)}}
+.side h4{margin:0 0 10px;font-family:var(--mono);font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+#nodeInfo{border:1px solid var(--line);border-radius:8px;background:var(--panel);padding:13px 14px;margin-bottom:14px;min-height:150px}
+#nodeInfo .nk{font-family:var(--mono);font-size:10px;color:var(--orange);text-transform:uppercase;letter-spacing:.1em}
+#nodeInfo h5{margin:4px 0 8px;font-family:var(--mono);font-size:16px;font-weight:500}
+#nodeInfo p{margin:0 0 8px;font-size:12.5px;color:var(--muted)}
+#nodeInfo .relrow{font-family:var(--mono);font-size:11px;color:var(--teal);margin:3px 0}
+#nodeInfo .relrow span{color:var(--muted)}
+.queryout{border:1px solid var(--line);border-radius:8px;background:#05080a;padding:11px 12px;font-family:var(--mono);font-size:11px;line-height:1.8;color:#b8cbc8;white-space:pre-wrap;min-height:92px}
+.queryout .hi{color:var(--orange)}
+.queryout .ok{color:var(--teal)}
+/* faq */
+details{border:1px solid var(--line);border-radius:8px;background:var(--panel);padding:13px 16px;margin-bottom:8px}
+details[open]{border-color:var(--line2)}
+details summary{cursor:pointer;font-weight:600;font-size:14.5px}
+details summary::marker{color:var(--orange)}
+details p{color:var(--muted);font-size:13.5px;margin:9px 0 0}
+#community{margin:46px 0 0;border:1px solid var(--line2);border-radius:12px;background:linear-gradient(120deg,rgba(255,122,47,.09),rgba(61,219,217,.06) 50%,transparent);padding:32px 24px;text-align:center}
+#community .links{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:16px}
+footer{text-align:center;padding:26px 0 46px;color:var(--muted);font-family:var(--mono);font-size:11px}
+footer a{color:var(--teal)}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#10191d;border:1px solid var(--teal);color:#d6fffb;padding:8px 15px;border-radius:6px;font-family:var(--mono);font-size:12px;opacity:0;transition:.25s;pointer-events:none;z-index:99999}
+.toast.show{opacity:1}
+@media(max-width:700px){
+  .corner{left:10px;right:10px;max-width:none;gap:6px;justify-content:flex-end}
+  .corner .pill{height:28px;padding:0 9px;font-size:10.5px}
+  .corner .icon{width:30px;height:30px}
+  .hero{grid-template-columns:minmax(0,1fr)}
+  .hero>*{min-width:0}
+  .term{max-width:100%}
+  .nav{flex-wrap:wrap;gap:8px 14px;font-size:11px}
+  .lab-body{grid-template-columns:minmax(0,1fr)}
+  .stagewrap{min-height:320px}
+}
+</style>
+</head>
+<body>
+<div class="corner">
+  <a class="pill grp" href="https://t.me/DHSpojia" target="_blank" rel="noopener noreferrer">Group DHSpojia</a>
+  <a class="pill chn" href="https://t.me/YYshentou" target="_blank" rel="noopener noreferrer">Channel YYshentou</a>
+  <a class="icon" href="https://t.me/yyexe" target="_blank" rel="noopener" aria-label="Telegram @yyexe" title="Telegram @yyexe"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M9.78 18.65l.28-4.23 7.68-6.92c.34-.31-.07-.46-.52-.19L7.74 13.3 3.64 12c-.88-.25-.89-.86.2-1.3l15.97-6.16c.73-.33 1.43.18 1.15 1.3l-2.72 12.81c-.19.91-.74 1.13-1.5.71L12.6 16.3l-1.99 1.93c-.23.23-.42.42-.83.42z"/></svg></a>
+  <button type="button" class="icon" data-copy="yyexee" title="Discord: yyexee (click to copy)" aria-label="Discord: yyexee (click to copy)"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M20.32 4.37a19.8 19.8 0 0 0-4.89-1.52.07.07 0 0 0-.08.04c-.21.38-.44.87-.6 1.25a18.3 18.3 0 0 0-5.5 0c-.16-.39-.4-.87-.61-1.25a.08.08 0 0 0-.08-.04 19.74 19.74 0 0 0-4.88 1.52.07.07 0 0 0-.03.03C.53 9.05-.32 13.58.1 18.06a.08.08 0 0 0 .03.06 19.9 19.9 0 0 0 5.99 3.03.08.08 0 0 0 .09-.03c.46-.63.87-1.3 1.22-2a.08.08 0 0 0-.04-.11 13.1 13.1 0 0 1-1.87-.9.08.08 0 0 1-.01-.13l.37-.29a.07.07 0 0 1 .08-.01 14.2 14.2 0 0 0 12.06 0 .07.07 0 0 1 .08.01l.37.29c.05.04.05.11-.01.13-.6.35-1.22.65-1.87.9a.08.08 0 0 0-.04.11c.36.7.77 1.37 1.22 2a.08.08 0 0 0 .09.03 19.84 19.84 0 0 0 6-3.03.08.08 0 0 0 .03-.06c.5-5.18-.84-9.67-3.56-13.66a.06.06 0 0 0-.03-.03zM8.02 15.33c-1.18 0-2.16-1.08-2.16-2.42 0-1.33.96-2.42 2.16-2.42 1.21 0 2.18 1.1 2.16 2.42 0 1.34-.96 2.42-2.16 2.42zm7.97 0c-1.18 0-2.16-1.08-2.16-2.42 0-1.33.96-2.42 2.16-2.42 1.21 0 2.18 1.1 2.16 2.42 0 1.34-.95 2.42-2.16 2.42z"/></svg></button>
+</div>
+
+<header class="top">
+  <a class="brand" href="#top">
+    <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="6" r="3" fill="#ff7a2f"/><circle cx="19" cy="6" r="3" fill="#3ddbd9"/><circle cx="12" cy="18" r="3" fill="#c9f76f"/><path d="M7 7.5l8 8M17 7.5l-8 8" stroke="#8a9ba1" stroke-width="1.2"/></svg>
+    graphify
+  </a>
+  <nav class="nav"><a href="#what">What it does</a><a href="#demo">Graph explorer</a><a href="#faq">FAQ</a><a href="#community">Community</a></nav>
+</header>
+
+<main id="top">
+  <section class="hero" style="border-top:0">
+    <div>
+      <span class="badge">codebase → knowledge graph</span>
+      <h1><span class="kw">graphify</span> turns a codebase into a graph you can query</h1>
+      <p class="sub">graphify walks a repository and extracts symbols, files and imports, builds a knowledge graph you can query for impact analysis, and exports JSON, Graphviz or Mermaid — out of the box on Python, JS, TS, Go and Rust.</p>
+      <p class="fire">🔥 The strongest graphify — self-tested · always-latest releases + free beta channel</p>
+      <div class="cta">
+        <a class="btn btn-p" href="#demo">Query the live graph</a>
+        <a class="btn" href="https://github.com/hawerjamon/graphify" target="_blank" rel="noopener">Source on GitHub</a>
+      </div>
+      <div class="term">
+        <div class="bar"><span>bash — graphify quick start</span><button class="copy-btn" data-copy="git clone https://github.com/hawerjamon/graphify&#10;cd graphify&#10;python -m graphify build ./src --out graph.json">Copy</button></div>
+<pre><span class="p">$</span> git clone https://github.com/hawerjamon/graphify
+<span class="p">$</span> cd graphify
+<span class="p">$</span> python -m graphify build ./src --out graph.json</pre>
+      </div>
+    </div>
+    <div class="graphcard" aria-hidden="true">
+      <div class="gc-head"><span>graph.json</span><span><b>8</b> nodes · <b>7</b> edges</span></div>
+      <svg viewBox="0 0 640 420" role="img" aria-label="Code graph illustration">
+        <g stroke="#24343a" stroke-width="1.4" fill="none">
+          <path class="dash" stroke="#ff7a2f" d="M120 110 C 210 60, 300 90, 380 150"/>
+          <path class="dash" stroke="#3ddbd9" d="M380 150 C 460 190, 500 250, 520 300"/>
+          <path d="M120 110 C 100 190, 120 260, 170 320"/>
+          <path d="M380 150 C 330 220, 260 260, 190 320"/>
+          <path d="M380 150 C 420 110, 470 100, 520 110"/>
+          <path d="M170 320 C 250 360, 330 330, 400 300"/>
+          <path d="M520 110 C 560 170, 550 240, 520 300"/>
+        </g>
+        <g font-family="JetBrains Mono, monospace" font-size="11">
+          <g><rect x="76" y="88" width="94" height="32" rx="7" fill="#101a1e" stroke="#2c3d43"/><text x="90" y="109" fill="#dcebe8">api/routes</text></g>
+          <g><rect x="334" y="128" width="92" height="32" rx="7" fill="#1a1710" stroke="#ff7a2f"/><text x="352" y="149" fill="#ffb27d">auth.py</text></g>
+          <g><rect x="126" y="304" width="94" height="32" rx="7" fill="#0d1712" stroke="#2e4a38"/><text x="144" y="325" fill="#c9f76f">login()</text></g>
+          <g><rect x="474" y="86" width="98" height="32" rx="7" fill="#101a1e" stroke="#2c3d43"/><text x="488" y="107" fill="#dcebe8">session.py</text></g>
+          <g><rect x="476" y="284" width="86" height="32" rx="7" fill="#101a1e" stroke="#2c3d43"/><text x="494" y="305" fill="#dcebe8">db.py</text></g>
+          <g><rect x="352" y="284" width="96" height="32" rx="7" fill="#101a1e" stroke="#2c3d43"/><text x="366" y="305" fill="#dcebe8">tests/</text></g>
+          <g><rect x="226" y="58" width="98" height="32" rx="7" fill="#0d1712" stroke="#2e4a38"/><text x="240" y="79" fill="#c9f76f">verify()</text></g>
+          <g><rect x="36" y="196" width="82" height="30" rx="7" fill="#101a1e" stroke="#2c3d43"/><text x="50" y="216" fill="#dcebe8">models.py</text></g>
+        </g>
+        <g fill="#5f7478" font-family="JetBrains Mono, monospace" font-size="9">
+          <text x="222" y="86">imports</text><text x="470" y="206">contains</text><text x="270" y="336">tests</text>
+        </g>
+      </svg>
+    </div>
+  </section>
+
+  <section id="what">
+    <div class="shead">01 — What it does</div>
+    <h2>What it does</h2>
+    <p class="lead">A repo goes in, a graph comes out — and the graph answers the question you actually ask during review: what breaks if I change this?</p>
+    <div class="cards">
+      <div class="card"><span class="k">EXTRACT</span><h3>Symbols, files, imports</h3><p>Walks a repository and extracts symbols, files and imports into typed nodes and edges.</p></div>
+      <div class="card"><span class="k">QUERY</span><h3>Impact analysis</h3><p>Builds a graph you can query for impact analysis: who imports a module, what a function reaches, which files are affected.</p></div>
+      <div class="card"><span class="k">EXPORT</span><h3>JSON · Graphviz · Mermaid</h3><p>Exports the graph as JSON for tooling, Graphviz for paper, or Mermaid for README diagrams.</p></div>
+      <div class="card"><span class="k">LANGUAGES</span><h3>Python, JS, TS, Go, Rust</h3><p>Works out of the box on Python, JavaScript, TypeScript, Go and Rust codebases.</p></div>
+    </div>
+  </section>
+
+  <section id="demo">
+    <div class="shead">02 — Interactive graph explorer</div>
+    <h2>Click a node, run an impact query</h2>
+    <p class="lead">This is a small sample graph of a Python project, rendered with the same node and edge types graphify emits. Click a node to inspect it, or use the query buttons to trace impact along real edges.</p>
+    <div class="lab">
+      <div class="lab-top"><span class="t">graph.json · <b>8</b> nodes · <b>7</b> edges</span><span class="t">query mode: <b>interactive</b></span></div>
+      <div class="queries">
+        <button class="qbtn" type="button" data-q="impact">impact login()</button>
+        <button class="qbtn" type="button" data-q="importers">who imports db.py?</button>
+        <button class="qbtn" type="button" data-q="tests">find tests</button>
+        <button class="qbtn reset" type="button" data-q="reset">reset view</button>
+      </div>
+      <div class="lab-body">
+        <div class="stagewrap">
+          <svg id="graphSvg" viewBox="0 0 660 430" role="img" aria-label="Interactive code graph"></svg>
+        </div>
+        <aside class="side">
+          <h4>Node inspector</h4>
+          <div id="nodeInfo"></div>
+          <h4>Query output</h4>
+          <div class="queryout" id="queryOut">Click a node or run a query above.</div>
+        </aside>
+      </div>
+    </div>
+  </section>
+
+  <section id="faq">
+    <div class="shead">03 — FAQ</div>
+    <h2>FAQ</h2>
+    <details open><summary>What is graphify?</summary><p>graphify turns a codebase into a queryable knowledge graph. It walks a repository, extracts symbols, files and imports, and writes a graph you can query for impact analysis or export as JSON, Graphviz or Mermaid.</p></details>
+    <details><summary>Which languages does it parse?</summary><p>Python, JavaScript, TypeScript, Go and Rust work out of the box. You can extend the parser for other languages and feed the same graph model.</p></details>
+    <details><summary>What does an impact query look like?</summary><p>Ask for the dependents of a symbol or file: everything that imports it, everything that contains it, and transitively everything that reaches it. The demo above runs the same traversal in the browser on a sample graph.</p></details>
+    <details><summary>Can I export the graph?</summary><p>Yes — JSON for tooling, Graphviz DOT for diagrams, and Mermaid for markdown-native diagrams in a README or wiki.</p></details>
+    <details><summary>Is there a free beta?</summary><p>Yes — the always-latest release and the free beta channel are shared through the Telegram links below.</p></details>
+  </section>
+
+  <section id="community" style="border-top:0;padding:0;margin-top:46px">
+    <h2>Community</h2>
+    <p class="lead" style="margin:0 auto;max-width:60ch">Share a graph export, request a language parser, or grab the latest release and the free beta build.</p>
+    <div class="links">
+      <a class="btn btn-p" href="https://t.me/DHSpojia" target="_blank" rel="noopener noreferrer">Group DHSpojia</a>
+      <a class="btn" href="https://t.me/YYshentou" target="_blank" rel="noopener noreferrer">Channel YYshentou</a>
+      <a class="btn" href="https://t.me/yyexe" target="_blank" rel="noopener">Telegram @yyexe</a>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <a href="https://hawerjamon.github.io/graphify/">hawerjamon.github.io/graphify</a> · MIT · Educational use only.
+</footer>
+<div class="toast" id="toast">Copied</div>
+
+<script>
+(function(){
+  var toast=document.getElementById('toast');
+  function say(t){toast.textContent=t;toast.classList.add('show');clearTimeout(toast._t);toast._t=setTimeout(function(){toast.classList.remove('show');},1600);}
+  function copy(v,label){
+    function fb(){var ta=document.createElement('textarea');ta.value=v;document.body.appendChild(ta);ta.select();try{document.execCommand('copy');}catch(e){}document.body.removeChild(ta);say(label||'Copied');}
+    if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(v).then(function(){say(label||'Copied');},fb);}else{fb();}
+  }
+  document.querySelectorAll('[data-copy]').forEach(function(el){
+    el.addEventListener('click',function(){
+      copy(el.getAttribute('data-copy'),el.classList.contains('discord')?'Discord copied: yyexee':'Copied');
+    });
+  });
+
+  var NODES=[
+    {id:'routes',label:'api/routes.py',kind:'file',x:86,y:64,imports:['auth']},
+    {id:'auth',label:'auth.py',kind:'file',x:300,y:96,imports:['session','db']},
+    {id:'verify',label:'verify_token()',kind:'func',x:252,y:12,imports:[]},
+    {id:'login',label:'login()',kind:'func',x:86,y:290,imports:[]},
+    {id:'session',label:'session.py',kind:'file',x:480,y:64,imports:['db']},
+    {id:'db',label:'db.py',kind:'file',x:530,y:270,imports:[]},
+    {id:'models',label:'models.py',kind:'file',x:64,y:180,imports:[]},
+    {id:'tests',label:'tests/test_auth.py',kind:'file',x:270,y:320,imports:['auth']}
+  ];
+  var EDGES=[
+    {a:'routes',b:'auth',rel:'imports'},
+    {a:'auth',b:'session',rel:'imports'},
+    {a:'auth',b:'db',rel:'imports'},
+    {a:'auth',b:'verify',rel:'contains'},
+    {a:'auth',b:'login',rel:'contains'},
+    {a:'session',b:'db',rel:'imports'},
+    {a:'tests',b:'auth',rel:'imports'}
+  ];
+  var svg=document.getElementById('graphSvg'),info=document.getElementById('nodeInfo'),qout=document.getElementById('queryOut');
+  var state={sel:null,nb:[],hotEdges:[]};
+  var NS='http://www.w3.org/2000/svg';
+  function byId(id){for(var i=0;i<NODES.length;i++){if(NODES[i].id===id){return NODES[i];}}return null;}
+  function neighbors(id){
+    var set={id:true};
+    EDGES.forEach(function(e){if(e.a===id){set[e.b]=true;}if(e.b===id){set[e.a]=true;}});
+    return Object.keys(set);
+  }
+  function hotEdge(e){return state.hotEdges.indexOf(e.a+'->'+e.b)>=0;}
+  function draw(){
+    while(svg.firstChild){svg.removeChild(svg.firstChild);}
+    EDGES.forEach(function(e){
+      var A=byId(e.a),B=byId(e.b);
+      if(!A||!B){return;}
+      var line=document.createElementNS(NS,'path');
+      line.setAttribute('class','gedge'+(hotEdge(e)?' hot':'')+(state.sel&&!hotEdge(e)?' dim':''));
+      line.setAttribute('d','M'+(A.x+46)+' '+A.y+' C '+(A.x+90)+' '+A.y+', '+(B.x+20)+' '+B.y+', '+B.x+' '+B.y);
+      svg.appendChild(line);
+    });
+    NODES.forEach(function(n){
+      var g=document.createElementNS(NS,'g');
+      g.setAttribute('class','gnode'+(n.kind==='func'?' func':'')+(state.sel===n.id?' sel':'')+(state.nb.indexOf(n.id)>=0&&state.sel!==n.id?' nb':''));
+      var w=Math.max(92,n.label.length*7+22);
+      var r=document.createElementNS(NS,'rect');
+      r.setAttribute('x',n.x);r.setAttribute('y',n.y-16);r.setAttribute('width',w);r.setAttribute('height',32);
+      var t=document.createElementNS(NS,'text');
+      t.setAttribute('x',n.x+11);t.setAttribute('y',n.y+4);t.textContent=n.label;
+      g.appendChild(r);g.appendChild(t);
+      g.addEventListener('click',function(){selectNode(n.id);});
+      svg.appendChild(g);
+    });
+  }
+  function relationInfo(id){
+    var inc=[],outc=[],cont=[];
+    EDGES.forEach(function(e){
+      if(e.b===id&&e.rel==='imports'){inc.push(byId(e.a).label);}
+      if(e.a===id&&e.rel==='imports'){outc.push(byId(e.b).label);}
+      if(e.b===id&&e.rel==='contains'){inc.push(byId(e.a).label+' (contains)');}
+    });
+    return {inc:inc,outc:outc};
+  }
+  function selectNode(id){
+    state.sel=id;state.nb=neighbors(id);state.hotEdges=[];
+    EDGES.forEach(function(e){if(e.a===id||e.b===id){state.hotEdges.push(e.a+'->'+e.b);}});
+    var n=byId(id),rel=relationInfo(id);
+    var html='<div class="nk">'+n.kind+'</div><h5>'+n.label+'</h5>';
+    html+='<p>'+rel.inc.length+' incoming · '+rel.outc.length+' outgoing</p>';
+    rel.inc.forEach(function(x){html+='<div class="relrow">← <span>in</span> '+x+'</div>';});
+    rel.outc.forEach(function(x){html+='<div class="relrow">→ <span>out</span> '+x+'</div>';});
+    if(!rel.inc.length&&!rel.outc.length){html+='<p>Leaf node — nothing imports or contains it.</p>';}
+    info.innerHTML=html;
+    qout.innerHTML='selected <span class="hi">'+n.label+'</span> · '+state.nb.length+' node'+(state.nb.length===1?'':'s')+' in its 1-hop neighbourhood.';
+    draw();
+  }
+  function reach(id){
+    var seen={},order=[],queue=[id];
+    function revEdges(target){
+      var out=[];
+      EDGES.forEach(function(e){
+        if(e.b===target&&e.rel==='imports'){out.push(e.a);}
+        if(e.a===target&&e.rel==='contains'){out.push(e.a);}
+        if(e.b===target&&e.rel==='contains'){out.push(e.b);}
+      });
+      return out;
+    }
+    while(queue.length){
+      var cur=queue.shift();
+      revEdges(cur).forEach(function(x){
+        if(!seen[x]&&x!==id){seen[x]=true;order.push(x);queue.push(x);}
+      });
+    }
+    return order;
+  }
+  function runQuery(kind){
+    if(kind==='reset'){state={sel:null,nb:[],hotEdges:[]};info.innerHTML='<p style="margin:0">No node selected. Click any node in the graph.</p>';qout.textContent='Click a node or run a query above.';draw();return;}
+    var ids=[],text='';
+    if(kind==='impact'){
+      ids=reach('login');
+      text='query: impact("login()")\n<span class="ok">→ '+ids.length+' affected nodes</span>\n'+ids.map(function(x){return '  • '+byId(x).label;}).join('\n');
+      if(ids.indexOf('login')<0){ids.push('login');}
+    }else if(kind==='importers'){
+      EDGES.forEach(function(e){if(e.b==='db'&&e.rel==='imports'){ids.push(e.a);}});
+      text='query: importers("db.py")\n<span class="ok">→ '+ids.length+' direct importers</span>\n'+ids.map(function(x){return '  • '+byId(x).label;}).join('\n');
+    }else if(kind==='tests'){
+      ids=NODES.filter(function(n){return n.label.indexOf('tests')===0;}).map(function(n){return n.id;});
+      text='query: kind=file AND path STARTS WITH "tests/"\n<span class="ok">→ '+ids.length+' test file</span>\n'+ids.map(function(x){return '  • '+byId(x).label+' → imports auth.py';}).join('\n');
+    }
+    state.sel=null;state.nb=ids.slice();state.hotEdges=[];
+    EDGES.forEach(function(e){
+      if(ids.indexOf(e.a)>=0&&ids.indexOf(e.b)>=0){state.hotEdges.push(e.a+'->'+e.b);}
+      if(kind==='importers'&&e.b==='db'&&ids.indexOf(e.a)>=0){state.hotEdges.push(e.a+'->'+e.b);}
+    });
+    draw();
+    info.innerHTML='<div class="nk">query result</div><h5>'+ids.length+' node'+(ids.length===1?'':'s')+'</h5><p>'+ids.map(function(x){return byId(x).label;}).join(', ')+'</p>';
+    qout.innerHTML=text;
+  }
+  document.querySelectorAll('.qbtn').forEach(function(b){
+    b.addEventListener('click',function(){runQuery(b.getAttribute('data-q'));});
+  });
+  info.innerHTML='<p style="margin:0">No node selected. Click any node in the graph.</p>';
+  draw();
+})();
+</script>
+</body>
+</html>
